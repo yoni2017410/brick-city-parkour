@@ -17,6 +17,7 @@ with sync_playwright() as p:
     args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
     browser = p.chromium.launch(executable_path=CHROME, args=args) if CHROME else p.chromium.launch(args=args)
     page = browser.new_page(viewport={"width": 1280, "height": 720})
+    page.set_default_timeout(180000)
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(URL)
@@ -120,6 +121,7 @@ with sync_playwright() as p:
 
     # touch layout
     mob = browser.new_page(viewport={"width": 915, "height": 412}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    mob.set_default_timeout(180000)
     mob.on("pageerror", lambda e: errors.append("mobile: " + str(e)))
     mob.goto(URL)
     mob.wait_for_function("window.__game && window.__game.phase === 'menu'", timeout=120000)

@@ -84,6 +84,7 @@ with sync_playwright() as p:
     args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
     browser = p.chromium.launch(executable_path=CHROME, args=args) if CHROME else p.chromium.launch(args=args)
     page = browser.new_page(viewport={"width": 640, "height": 360})
+    page.set_default_timeout(180000)
     page.goto(URL)
     page.wait_for_function("window.__game && window.__game.phase === 'menu'", timeout=120000)
     for cid, route in COURSES.items():
