@@ -1,0 +1,95 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Capacitor
+        run: npm install --no-audit --no-fund
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Customize Android app (landscape, full screen, icons, splash, signing)
+        run: |
+          set -e
+          APP=android/app/src/main
+          # landscape only
+          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"|' $APP/AndroidManifest.xml
+          # immersive full-screen activity
+          cp android-overrides/MainActivity.java $APP/java/com/yoni/brickcityparkour/MainActivity.java
+          # icons and splash
+          cp -r android-overrides/res/* $APP/res/
+          sed -i 's|#FFFFFF|#E3342F|I' $APP/res/values/ic_launcher_background.xml || true
+          find $APP/res -name 'splash.png' -exec cp android-overrides/splash.png {} \;
+          # version number from the build number
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          # the same signing key on every build, so new versions install over old ones
+          mkdir -p ~/.android && cp android-overrides/debug.keystore ~/.android/debug.keystore
+          grep -n "screenOrientation" $APP/AndroidManifest.xml
+
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk BrickCityParkour.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BrickCityParkour-apk
+          path: BrickCityParkour.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" BrickCityParkour.apk \
+            --title "Brick City Parkour 1.0.${{ github.run_number }}" \
+            --notes "APK for Android. Download BrickCityParkour.apk on your phone and install it."
+
+  test:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run tests
+        run: |
+          python -m http.server 8123 --directory www &
+          sleep 2
+          python tests/smoke_test.py http://localhost:8123/index.html test-output
+          python tests/route_test.py http://localhost:8123/index.html test-output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-screenshots
+          path: test-output/

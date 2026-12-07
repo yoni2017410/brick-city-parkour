@@ -1,0 +1,17 @@
+{
+  "name": "brick-city-parkour",
+  "version": "1.0.0",
+  "private": true,
+  "description": "3D brick-built city parkour game (Three.js) packaged for Android with Capacitor",
+  "scripts": {
+    "serve": "python3 -m http.server 8123 --directory www",
+    "test": "python3 tests/smoke_test.py http://localhost:8123/index.html test-output && python3 tests/route_test.py http://localhost:8123/index.html test-output"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "appId": "com.yoni.brickcityparkour",
+  "appName": "Brick City Parkour",
+  "webDir": "www",
+  "android": { "backgroundColor": "#8fc6f2" }
+}
