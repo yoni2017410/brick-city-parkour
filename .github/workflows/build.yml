@@ -42,7 +42,6 @@ jobs:
           cp android-overrides/MainActivity.java $APP/java/com/yoni/brickcityparkour/MainActivity.java
           # icons and splash
           cp -r android-overrides/res/* $APP/res/
-          sed -i 's|#FFFFFF|#E3342F|I' $APP/res/values/ic_launcher_background.xml || true
           find $APP/res -name 'splash.png' -exec cp android-overrides/splash.png {} \;
           # version number from the build number
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
